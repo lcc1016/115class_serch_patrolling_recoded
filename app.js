@@ -30,6 +30,21 @@ function openPatrolRecordForm(day, period, className, subjectTeacher) {
     });
     window.open(`${PATROL_LOG_WEB_APP_URL}?${params.toString()}`, '_blank', 'noopener');
 }
+
+// 開啟巡堂紀錄查詢網頁（沿用同一個 Apps Script Web App）
+function openPatrolLogQuery() {
+    if (!patrolAuthenticated || !currentPatrolOfficer) {
+        alert('請先登入巡堂人員帳號。');
+        return;
+    }
+    if (!PATROL_LOG_WEB_APP_URL || PATROL_LOG_WEB_APP_URL.includes('請填入')) {
+        alert('尚未設定巡堂紀錄 Apps Script 部署網址。');
+        return;
+    }
+    const params = new URLSearchParams({ view: 'records' });
+    window.open(`${PATROL_LOG_WEB_APP_URL}?${params.toString()}`, '_blank', 'noopener');
+}
+
  
 
 /* ── 全域狀態 ─────────────────────────────────────────────── */ 
@@ -608,13 +623,38 @@ function ensurePatrolAuthUI() {
 function updatePatrolOfficerBadge() {
     const panel = document.getElementById('panelPatrol');
     if (!panel) return;
+
+    // 人員資訊與查詢按鈕共用同一列，按鈕位於原畫面紅框位置
+    let bar = document.getElementById('patrolHeaderBar');
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'patrolHeaderBar';
+        bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;width:100%;margin:0 0 16px;';
+        panel.insertBefore(bar, panel.firstChild);
+    }
+
     let badge = document.getElementById('patrolUserBadge');
     if (!badge) {
         badge = document.createElement('div');
         badge.id = 'patrolUserBadge';
-        panel.insertBefore(badge, panel.firstChild);
+        badge.style.cssText = 'display:inline-flex;margin:0;padding:8px 13px;border-radius:999px;color:#075985;background:#e0f2fe;font-weight:700;';
+        bar.appendChild(badge);
     }
     badge.textContent = currentPatrolOfficer ? `巡堂人員：${currentPatrolOfficer}` : '巡堂人員：尚未登入';
+
+    let queryBtn = document.getElementById('patrolLogQueryBtn');
+    if (!queryBtn) {
+        queryBtn = document.createElement('button');
+        queryBtn.id = 'patrolLogQueryBtn';
+        queryBtn.type = 'button';
+        queryBtn.textContent = '📋 巡堂紀錄查詢';
+        queryBtn.style.cssText = 'border:2px solid #0284c7;border-radius:9px;padding:9px 18px;background:#fff;color:#0284c7;font-size:16px;font-weight:700;cursor:pointer;';
+        queryBtn.addEventListener('click', openPatrolLogQuery);
+        bar.appendChild(queryBtn);
+    }
+    queryBtn.disabled = !patrolAuthenticated;
+    queryBtn.style.opacity = patrolAuthenticated ? '1' : '.55';
+    queryBtn.style.cursor = patrolAuthenticated ? 'pointer' : 'not-allowed';
 }
 
 function openPatrolAuth() {
