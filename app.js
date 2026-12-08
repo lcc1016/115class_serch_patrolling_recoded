@@ -6,7 +6,31 @@
  */ 
 
 /* ── 全域設定 ─────────────────────────────────────────────── */ 
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyymH4_8hdi1SmccV6-m8hMsVJhkdEHDBtci9kluH_gb-37ERTX-JL4OOE_z7od6fSgUw/exec"; 
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyymH4_8hdi1SmccV6-m8hMsVJhkdEHDBtci9kluH_gb-37ERTX-JL4OOE_z7od6fSgUw/exec";
+
+// 巡堂紀錄 Apps Script Web App 網址：部署後將網址貼在下方引號內
+const PATROL_LOG_WEB_APP_URL = '請填入巡堂紀錄系統部署後的Web App網址';
+
+function openPatrolRecordForm(day, period, className, subjectTeacher) {
+    if (!patrolAuthenticated || !currentPatrolOfficer) {
+        alert('請先登入巡堂人員帳號。');
+        return;
+    }
+    if (!PATROL_LOG_WEB_APP_URL || PATROL_LOG_WEB_APP_URL.includes('請填入')) {
+        alert('請先將巡堂紀錄 Apps Script 部署網址填入 app.js 的 PATROL_LOG_WEB_APP_URL。');
+        return;
+    }
+
+    const params = new URLSearchParams({
+        officer: currentPatrolOfficer,
+        day: `星期${DAYS[day - 1]}`,
+        period: String(period),
+        className: className,
+        subjectTeacher: subjectTeacher
+    });
+    window.open(`${PATROL_LOG_WEB_APP_URL}?${params.toString()}`, '_blank', 'noopener');
+}
+ 
 
 /* ── 全域狀態 ─────────────────────────────────────────────── */ 
 let scheduleData          = [];   // 儲存解析後的 CSV 全部課表資料陣列
@@ -810,7 +834,15 @@ function displayPatrolSchedule(day, period) {
             const item = ordered[g][i];
             if (!item) table += '<td class="td-empty"></td><td class="td-empty"></td>';
             else {
-                table += `<td class="patrol-class grade-${g}-cell">${escText(formatPatrolClassName(item[0], g))}</td>`;
+                const displayClass = formatPatrolClassName(item[0], g);
+                const subjectTeacherText = [...item[1]].sort().join('；');
+                table += `<td class="patrol-class grade-${g}-cell">
+                    <button type="button" class="patrol-record-link"
+                      onclick="openPatrolRecordForm(${day}, ${period}, '${escJsParam(displayClass)}', '${escJsParam(subjectTeacherText)}')"
+                      style="border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:4px;padding:6px 3px;">
+                      ${escText(displayClass)}<span style="display:block;font-size:11px;font-weight:500;opacity:.72;">＋巡堂紀錄</span>
+                    </button>
+                </td>`;
                 table += `<td class="patrol-detail">${[...item[1]].sort().map(escText).join('<br>')}</td>`;
             }
         });
