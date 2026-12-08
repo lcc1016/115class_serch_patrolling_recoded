@@ -9,7 +9,7 @@
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyymH4_8hdi1SmccV6-m8hMsVJhkdEHDBtci9kluH_gb-37ERTX-JL4OOE_z7od6fSgUw/exec";
 
 // 巡堂紀錄 Apps Script Web App 網址：部署後將網址貼在下方引號內
-const PATROL_LOG_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzSznNOzQuXFIFULFZ72NN4zLC7mBpRvhudCMGUjsWSdDVSZLikLWITLI0xsWwyQos/exec';
+const PATROL_LOG_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxhmQm9q6tbOlXHOHZDB-VSiSFOOedaKv3O0ZPlkBj4P9fXK8Nz2kWqQp9J8vR-gbg/exec';
 
 function openPatrolRecordForm(day, period, className, subjectTeacher) {
     if (!patrolAuthenticated || !currentPatrolOfficer) {
