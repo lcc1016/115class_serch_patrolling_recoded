@@ -33,6 +33,7 @@ function openPatrolRecordForm(day, period, className, subjectTeacher) {
 
 // 開啟巡堂紀錄查詢網頁（沿用同一個 Apps Script Web App）
 
+
 function openPatrolLogQuery() {
     // 確認巡堂人員已登入
     if (!patrolAuthenticated || !currentPatrolOfficer) {
@@ -40,7 +41,6 @@ function openPatrolLogQuery() {
         return;
     }
 
-    // 確認部署網址
     if (!PATROL_LOG_WEB_APP_URL ||
         PATROL_LOG_WEB_APP_URL.includes('請填入')) {
         alert('尚未設定巡堂紀錄 Apps Script 部署網址。');
@@ -49,12 +49,16 @@ function openPatrolLogQuery() {
 
     // 組合查詢頁網址
     const url = new URL(PATROL_LOG_WEB_APP_URL);
+
+    // 指定開啟查詢頁
     url.searchParams.set('view', 'records');
+
+    // ★ 關鍵修正：傳送目前登入人員身分
     url.searchParams.set('officer', currentPatrolOfficer);
 
+    console.log('目前登入巡堂人員：', currentPatrolOfficer);
     console.log('即將開啟巡堂紀錄查詢：', url.toString());
 
-    // 直接導向查詢頁，避免瀏覽器阻擋新視窗
     window.location.href = url.toString();
 }
 
