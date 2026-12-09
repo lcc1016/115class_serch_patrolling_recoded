@@ -50,6 +50,7 @@ function openPatrolLogQuery() {
     // 組合查詢頁網址
     const url = new URL(PATROL_LOG_WEB_APP_URL);
     url.searchParams.set('view', 'records');
+    url.searchParams.set('officer', currentPatrolOfficer);
 
     console.log('即將開啟巡堂紀錄查詢：', url.toString());
 
