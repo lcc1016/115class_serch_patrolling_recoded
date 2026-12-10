@@ -611,7 +611,7 @@ function ensurePatrolAuthUI() {
                 <h3>巡堂課表人員登入</h3>
                 <p>請輸入巡堂人員專屬密碼，登入後即可查詢巡堂課表。</p>
                 <input id="patrolPassword" type="password" inputmode="numeric" maxlength="4"
-                    pattern="[0-9]{4}" placeholder="請輸入四位數密碼" autocomplete="off" required>
+                    pattern="[0-9]{4}" placeholder="請輸入密碼" autocomplete="off" required>
                 <div id="patrolAuthError" role="alert"></div>
                 <button id="patrolAuthSubmit" type="submit">登入巡堂查詢</button>
             </form>`;
