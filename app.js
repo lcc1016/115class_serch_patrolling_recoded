@@ -76,8 +76,6 @@ let classGroups           = {};   // 儲存班級分類（七年級、八年級�
 let subjectTeachers       = {};   // 儲存科目對應教師清單 Mapping 的物件
 let currentDisplayedClass = '';   // 紀錄目前畫面上顯示的班級名稱
 
-let lastSwapResult = null; // 調課查詢最近一次結果 { nameA, nameB, pairs, lockedExcluded }
-
 // 巡堂課表獨立登入狀態與人員對照
 let patrolAuthenticated = false;
 let currentPatrolOfficer = '';
@@ -192,17 +190,8 @@ function logout() {
     homeroomData = {}; 
     lockedData   = {}; 
     lockedDataP8 = {}; 
-    navHistory   = [];
-    lastSwapResult = null;
-    ['swapTeacherA', 'swapTeacherB'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-    });
-    const swapResultsEl = document.getElementById('swapResults');
-    if (swapResultsEl) swapResultsEl.innerHTML = '';
-    const swapErrorEl = document.getElementById('swapError');
-    if (swapErrorEl) swapErrorEl.textContent = '';
-    const errEl   = document.getElementById('loginError');
+    navHistory   = []; 
+    const errEl   = document.getElementById('loginError'); 
     if (errEl) errEl.textContent = ''; 
     showView('loginView'); 
 } 
@@ -574,30 +563,13 @@ function populateQueryUI() {
 
         // 3. 將排序後的科目渲染至下拉選單
         sortedSubjects.forEach(s => {
-            const opt = document.createElement('option');
-            opt.value = s;
-            opt.textContent = s;
-            subjectSel.appendChild(opt);
+            const opt = document.createElement('option'); 
+            opt.value = s; 
+            opt.textContent = s; 
+            subjectSel.appendChild(opt); 
         });
-    }
-
-    populateSwapTeacherList();
-}
-
-/* 調課查詢：教師姓名搜尋清單（input + datalist，依筆劃排序） */
-function populateSwapTeacherList() {
-    const list = document.getElementById('swapTeacherList');
-    if (!list) return;
-    const strokeCollator = new Intl.Collator('zh-TW-u-co-stroke', { numeric: true });
-    const names = [...new Set(scheduleData.map(r => r.teachername).filter(Boolean))]
-        .sort((a, b) => strokeCollator.compare(a, b));
-    list.innerHTML = '';
-    names.forEach(name => {
-        const opt = document.createElement('option');
-        opt.value = name;
-        list.appendChild(opt);
-    });
-}
+    } 
+} 
 
 function populateGradeSelect(selId, classes) { 
     const sel = document.getElementById(selId); 
@@ -717,8 +689,7 @@ function switchTab(tab) {
     const tabs = {
         class: ['tabClass', 'panelClass'],
         teacher: ['tabTeacher', 'panelTeacher'],
-        patrol: ['tabPatrol', 'panelPatrol'],
-        swap: ['tabSwap', 'panelSwap']
+        patrol: ['tabPatrol', 'panelPatrol']
     };
     Object.entries(tabs).forEach(([key, ids]) => {
         const tabEl = document.getElementById(ids[0]);
@@ -807,179 +778,9 @@ function submitTeacherQuery() {
         if (te) te.textContent = '請先選擇科目與教師'; 
         return; 
     } 
-    navHistory = [];
-    incrementViewCounter();
-    displayTeacherSchedule(teacher);
-}
-
-/* ═══════════════════════════════════════════════════════════
-    調課可行性查詢
-    兩位教師互換節次：A 的課在 B 空堂的節次、B 的課在 A 空堂的節次，
-    互換後雙方接對方的課都不衝堂。早自習（節次 0）與午休不列入；
-    第 8 節列入並標示；涉及綁課的組合直接排除（另計組數提示）。
-═══════════════════════════════════════════════════════════ */
-function swapTeacherInputs() {
-    const aEl = document.getElementById('swapTeacherA');
-    const bEl = document.getElementById('swapTeacherB');
-    if (!aEl || !bEl) return;
-    [aEl.value, bEl.value] = [bEl.value, aEl.value];
-    if (lastSwapResult) submitSwapQuery();
-}
-
-/* 取一位教師第 1~8 節的所有課程（科目欄非空視為有課，與既有查詢一致） */
-function getSwapLessons(row) {
-    const lessons = [];
-    for (let d = 1; d <= 5; d++) {
-        for (let p = 1; p <= 8; p++) {
-            const subject = (row[`s${d}${p}`] || '').trim();
-            if (!subject) continue;
-            const classes = (row[`c${d}${p}`] || '').split(/[\s/]+/).map(x => x.trim()).filter(Boolean);
-            const locked = classes.some(cls =>
-                subject.split('/').some(s => isSubjectLocked(cls, s, p)));
-            lessons.push({ day: d, period: p, subject, classes, locked });
-        }
-    }
-    return lessons;
-}
-
-function computeSwapPairs(nameA, nameB) {
-    const rowA = scheduleData.find(r => r.teachername === nameA);
-    const rowB = scheduleData.find(r => r.teachername === nameB);
-    if (!rowA || !rowB) return { pairs: [], lockedExcluded: 0 };
-
-    const isFree = (row, lesson) => !(row[`s${lesson.day}${lesson.period}`] || '').trim();
-    const aLessons = getSwapLessons(rowA).filter(l => isFree(rowB, l));
-    const bLessons = getSwapLessons(rowB).filter(l => isFree(rowA, l));
-
-    const normSubjects = lesson =>
-        lesson.subject.split('/').map(s => normalizeSubject(s)).filter(Boolean);
-
-    const pairs = [];
-    let lockedExcluded = 0;
-    aLessons.forEach(a => {
-        bLessons.forEach(b => {
-            if (a.locked || b.locked) { lockedExcluded++; return; }
-            const aSubjects = normSubjects(a);
-            const sameSubject = normSubjects(b).some(s => aSubjects.includes(s));
-            pairs.push({
-                a, b, sameSubject,
-                hasP8: a.period === 8 || b.period === 8
-            });
-        });
-    });
-
-    // 同科排前面，其次依 A 的節次、再依 B 的節次排序
-    pairs.sort((x, y) =>
-        (y.sameSubject - x.sameSubject) ||
-        (x.a.day - y.a.day) || (x.a.period - y.a.period) ||
-        (x.b.day - y.b.day) || (x.b.period - y.b.period));
-
-    return { pairs, lockedExcluded };
-}
-
-function submitSwapQuery() {
-    const nameA = (document.getElementById('swapTeacherA')?.value || '').trim();
-    const nameB = (document.getElementById('swapTeacherB')?.value || '').trim();
-    const errorEl = document.getElementById('swapError');
-    const setError = msg => { if (errorEl) errorEl.textContent = msg; };
-
-    if (!nameA || !nameB) { setError('請輸入兩位教師的姓名'); return; }
-    if (nameA === nameB) { setError('兩位教師不能是同一人，請重新選擇'); return; }
-    const known = name => scheduleData.some(r => r.teachername === name);
-    if (!known(nameA)) { setError(`找不到教師「${nameA}」，請從搜尋清單中選擇`); return; }
-    if (!known(nameB)) { setError(`找不到教師「${nameB}」，請從搜尋清單中選擇`); return; }
-
-    setError('');
-    incrementViewCounter();
-    const { pairs, lockedExcluded } = computeSwapPairs(nameA, nameB);
-    lastSwapResult = { nameA, nameB, pairs, lockedExcluded };
-    renderSwapResults();
-}
-
-function swapClassBadges(classes) {
-    if (!classes.length) return '<span class="swap-class-badge grade-special">—</span>';
-    return classes.map(cls => {
-        const n = parseInt(cls.replace(/\D/g, ''), 10);
-        const gradeClass = (n >= 701 && n <= 799) ? 'grade-7'
-            : (n >= 801 && n <= 899) ? 'grade-8'
-            : (n >= 901 && n <= 999) ? 'grade-9' : 'grade-special';
-        return `<span class="swap-class-badge ${gradeClass}">${escText(cls)}</span>`;
-    }).join(' ');
-}
-
-function swapLessonHtml(teacherName, lesson) {
-    const p8Badge = lesson.period === 8 ? ' <span class="swap-p8-badge">第 8 節</span>' : '';
-    return `<div class="swap-lesson">
-        <div class="swap-lesson-when">星期${DAYS[lesson.day - 1]}第 ${lesson.period} 節${p8Badge}</div>
-        <div class="swap-lesson-what">${escText(teacherName)}｜${escText(lesson.subject)} ${swapClassBadges(lesson.classes)}</div>
-    </div>`;
-}
-
-function renderSwapResults() {
-    const container = document.getElementById('swapResults');
-    if (!container || !lastSwapResult) return;
-    const { nameA, nameB, pairs, lockedExcluded } = lastSwapResult;
-    const sameOnly = document.getElementById('swapSameOnly')?.checked;
-    const includeP8 = document.getElementById('swapIncludeP8')?.checked !== false;
-
-    const shown = pairs.filter(pair =>
-        (!sameOnly || pair.sameSubject) && (includeP8 || !pair.hasP8));
-    const sameCount = shown.filter(p => p.sameSubject).length;
-
-    let html = `<div class="swap-summary">
-        <strong>${escText(nameA)} ⇄ ${escText(nameB)}</strong>：共 <strong>${shown.length}</strong> 組可互換
-        （同科 ${sameCount} 組、跨科 ${shown.length - sameCount} 組）
-        ${lockedExcluded ? `<br><span class="swap-note">另有 ${lockedExcluded} 組因涉及綁課已排除。</span>` : ''}
-        ${shown.length !== pairs.length ? `<br><span class="swap-note">目前依上方選項篩選顯示（全部共 ${pairs.length} 組）。</span>` : ''}
-    </div>`;
-
-    if (!shown.length) {
-        html += `<p class="swap-empty">😊 這兩位教師目前沒有符合條件的可互換節次${pairs.length ? '，可以放寬上方篩選選項再看看' : ''}。換一位教師試試，或改用班級課表點科目找空堂代課教師。</p>`;
-        container.innerHTML = html;
-        return;
-    }
-
-    html += `<p class="swap-note">互換方式：${escText(nameB)} 老師接 ${escText(nameA)} 的課、${escText(nameA)} 老師接 ${escText(nameB)} 的課；雙方該節原本都是空堂，不會衝堂。結果依 ${escText(nameA)} 的節次分組，點標題可展開／收合。</p>`;
-
-    const sections = [
-        { title: '同科互換', list: shown.filter(p => p.sameSubject) },
-        { title: '跨科互換', list: shown.filter(p => !p.sameSubject) }
-    ];
-    const expandAll = shown.length <= 24;
-
-    sections.forEach(section => {
-        if (!section.list.length) return;
-        html += `<h3 class="swap-section-title">${section.title}（${section.list.length} 組）</h3>`;
-
-        // 依 A 的節次分組（section.list 已排序，分組順序即節次順序）
-        const groups = new Map();
-        section.list.forEach(pair => {
-            const key = `${pair.a.day}-${pair.a.period}`;
-            if (!groups.has(key)) groups.set(key, { a: pair.a, pairs: [] });
-            groups.get(key).pairs.push(pair);
-        });
-
-        let firstGroup = true;
-        groups.forEach(group => {
-            const open = (expandAll || firstGroup) ? ' open' : '';
-            firstGroup = false;
-            const p8Badge = group.a.period === 8 ? ' <span class="swap-p8-badge">第 8 節</span>' : '';
-            html += `<details class="swap-group"${open}>
-                <summary>${escText(nameA)} 星期${DAYS[group.a.day - 1]}第 ${group.a.period} 節${p8Badge}｜${escText(group.a.subject)} ${swapClassBadges(group.a.classes)}
-                    <span class="swap-group-count">可換 ${group.pairs.length} 組</span></summary>`;
-            group.pairs.forEach(pair => {
-                html += `<div class="swap-pair">
-                    ${swapLessonHtml(nameA, pair.a)}
-                    <div class="swap-arrow" aria-hidden="true">⇄</div>
-                    ${swapLessonHtml(nameB, pair.b)}
-                    <span class="swap-kind-badge ${pair.sameSubject ? 'same' : 'cross'}">${pair.sameSubject ? '同科' : '跨科'}</span>
-                </div>`;
-            });
-            html += '</details>';
-        });
-    });
-
-    container.innerHTML = html;
+    navHistory = []; 
+    incrementViewCounter(); 
+    displayTeacherSchedule(teacher); 
 } 
 
 /* ═══════════════════════════════════════════════════════════
