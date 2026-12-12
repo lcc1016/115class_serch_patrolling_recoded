@@ -91,6 +91,7 @@
                 <button id="tabClass" class="tab-btn active" onclick="switchTab('class')">班級課表查詢</button> <!-- 切換至「班級查詢」模式的頁籤按鈕 -->
                 <button id="tabTeacher" class="tab-btn" onclick="switchTab('teacher')">教師課表查詢</button> <!-- 切換至「教師查詢」模式的頁籤按鈕 -->
                 <button id="tabPatrol" class="tab-btn" onclick="switchTab('patrol')">巡堂課表查詢</button>
+                <button id="tabSwap" class="tab-btn" onclick="switchTab('swap')">調課查詢</button>
             </div> <!-- 頁籤標頭結束 -->
             
             <!-- 班級查詢 Tab --> <!-- 說明區塊：班級查詢選單區塊 -->
@@ -161,6 +162,32 @@
                 </div>
                 <div id="patrolError" class="error-msg"></div>
                 <button class="btn btn-primary btn-block mt-3" onclick="submitPatrolQuery()">查詢巡堂課表</button>
+            </div>
+
+            <!-- 調課查詢 Tab -->
+            <div id="panelSwap" class="tab-panel hidden">
+                <p class="swap-intro">選兩位教師，找出雙方可以互換的節次：互換後彼此接對方的課，且該節原本都是空堂、不會衝堂。早自習與午休不列入，綁課自動排除。</p>
+                <div class="query-grid-2">
+                    <div class="form-group">
+                        <label for="swapTeacherA" class="grade-label grade-7">教師 A</label>
+                        <input id="swapTeacherA" class="form-control" list="swapTeacherList" placeholder="輸入姓名搜尋…" autocomplete="off"
+                               onkeydown="if (event.key === 'Enter') submitSwapQuery()">
+                    </div>
+                    <div class="form-group">
+                        <label for="swapTeacherB" class="grade-label grade-8">教師 B</label>
+                        <input id="swapTeacherB" class="form-control" list="swapTeacherList" placeholder="輸入姓名搜尋…" autocomplete="off"
+                               onkeydown="if (event.key === 'Enter') submitSwapQuery()">
+                    </div>
+                </div>
+                <datalist id="swapTeacherList"></datalist>
+                <div class="swap-options">
+                    <label><input type="checkbox" id="swapSameOnly" onchange="renderSwapResults()"> 只看同科互換</label>
+                    <label><input type="checkbox" id="swapIncludeP8" checked onchange="renderSwapResults()"> 包含第 8 節</label>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="swapTeacherInputs()">⇄ A／B 對調</button>
+                </div>
+                <div id="swapError" class="error-msg"></div>
+                <button class="btn btn-primary btn-block mt-3" onclick="submitSwapQuery()">查詢可互換節次</button>
+                <div id="swapResults" class="swap-results"></div>
             </div>
         </div> <!-- 查詢卡片外框結束 -->
     </div> <!-- 查詢面板視圖結束 -->
